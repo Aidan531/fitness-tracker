@@ -36,21 +36,22 @@
         .header { background: var(--color-bg-secondary); padding: 16px 20px; border-bottom: 1px solid var(--color-border); display: flex; justify-content: space-between; align-items: center; }
         .container { max-width: 800px; margin: 0 auto; padding: 20px; }
         .section { background: var(--color-bg-secondary); border-radius: 12px; padding: 20px; border: 1px solid var(--color-border); }
-        .exercise-item { background: var(--color-bg-primary); padding: 16px; border-radius: 8px; border: 1px solid var(--color-border); margin-bottom: 10px; cursor: pointer; }
-        .add-exercise-btn { position: fixed; bottom: 20px; right: 20px; width: 60px; height: 60px; background: var(--color-primary); color: white; border: none; border-radius: 50%; font-size: 30px; cursor: pointer; }
+        .exercise-item { background: var(--color-bg-primary); padding: 16px; border-radius: 8px; border: 1px solid var(--color-border); margin-bottom: 10px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+        .add-exercise-btn { position: fixed; bottom: 20px; right: 20px; width: 60px; height: 60px; background: var(--color-primary); color: white; border: none; border-radius: 50%; font-size: 30px; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
         .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); justify-content: center; align-items: center; z-index: 1000; }
         .modal.active { display: flex; }
-        .modal-content { background: var(--color-bg-secondary); padding: 20px; border-radius: 10px; width: 90%; max-width: 400px; }
-        .form-input { width: 100%; padding: 10px; margin: 10px 0; border-radius: 5px; border: 1px solid var(--color-border); background: var(--color-bg-primary); color: var(--color-text-primary); }
-        .btn { width: 100%; padding: 10px; background: var(--color-primary); color: white; border: none; border-radius: 5px; cursor: pointer; }
+        .modal-content { background: var(--color-bg-secondary); padding: 24px; border-radius: 16px; width: 90%; max-width: 400px; }
+        .form-input { width: 100%; padding: 12px; margin: 10px 0; border-radius: 8px; border: 1px solid var(--color-border); background: var(--color-bg-primary); color: var(--color-text-primary); font-size: 16px; }
+        .btn { width: 100%; padding: 12px; background: var(--color-primary); color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 16px; font-weight: bold; }
+        .btn-secondary { background: #64748b; margin-top: 8px; }
     </style>
 </head>
 <body>
     <div class="header">
         <h1>健身追蹤器</h1>
         <div>
-            <button class="btn" onclick="exportData()" style="width: auto; padding: 8px 15px; margin-right: 5px;">匯出</button>
-            <button class="btn" onclick="importData()" style="width: auto; padding: 8px 15px;">匯入</button>
+            <button class="btn" onclick="exportData()" style="width: auto; padding: 8px 16px; margin-right: 8px;">匯出</button>
+            <button class="btn" onclick="importData()" style="width: auto; padding: 8px 16px;">匯入</button>
         </div>
     </div>
     <div class="container">
@@ -59,78 +60,87 @@
         </div>
     </div>
     <button class="add-exercise-btn" onclick="showAddExerciseModal()">+</button>
-
     <div id="addExerciseModal" class="modal">
         <div class="modal-content">
-            <h3 style="margin-bottom: 15px;">新增動作</h3>
+            <h3 style="margin-bottom: 16px;">新增動作</h3>
             <input type="text" id="newExerciseName" class="form-input" placeholder="例如：臥推、深蹲">
-            <button class="btn" onclick="addExercise()" style="margin-top: 10px;">新增</button>
-            <button class="btn" onclick="closeAddExerciseModal()" style="background: grey; margin-top: 5px;">關閉</button>
+            <button class="btn" onclick="addExercise()">確認新增</button>
+            <button class="btn btn-secondary" onclick="closeAddExerciseModal()">取消</button>
         </div>
     </div>
-
     <input type="file" id="importFileInput" accept=".json" style="display:none" onchange="handleImportFile(event)">
-
     <script>
         let exercises = JSON.parse(localStorage.getItem('fitnessData') || '{}');
-        
+
         function render() {
             const list = document.getElementById('exerciseList');
             const keys = Object.keys(exercises);
             if (keys.length === 0) {
-                list.innerHTML = '<div style="text-align: center; padding: 40px; color: var(--color-text-muted);">尚未新增動作<br><br>點擊右下角 + 按鈕開始</div>';
+                list.innerHTML = '<div style="text-align: center; padding: 40px; color: var(--color-text-muted);">尚未新增任何動作<br><br>點擊右下角 + 按鈕開始</div>';
             } else {
-                list.innerHTML = keys.map(name => `<div class="exercise-item">${name}</div>`).join('');
+                list.innerHTML = keys.map(name => `<div class="exercise-item"><span>${name}</span><button onclick="deleteExercise('${name}')" style="background:none;border:none;color:var(--color-danger);cursor:pointer;">刪除</button></div>`).join('');
             }
         }
-        
-        function showAddExerciseModal() { 
-            console.log('Opening modal');
-            document.getElementById('addExerciseModal').classList.add('active'); 
+
+        function showAddExerciseModal() {
+            document.getElementById('addExerciseModal').classList.add('active');
             document.getElementById('newExerciseName').focus();
         }
-        
-        function closeAddExerciseModal() { 
-            document.getElementById('addExerciseModal').classList.remove('active'); 
+
+        function closeAddExerciseModal() {
+            document.getElementById('addExerciseModal').classList.remove('active');
+            document.getElementById('newExerciseName').value = '';
         }
-        
+
         function addExercise() {
             const name = document.getElementById('newExerciseName').value.trim();
-            if (name) { 
-                exercises[name] = []; 
-                localStorage.setItem('fitnessData', JSON.stringify(exercises)); 
-                render(); 
-                closeAddExerciseModal(); 
-                document.getElementById('newExerciseName').value = '';
-                alert('動作新增成功：' + name);
+            if (name) {
+                if (exercises[name]) {
+                    alert('此動作已存在');
+                    return;
+                }
+                exercises[name] = [];
+                saveAndRender();
+                closeAddExerciseModal();
             } else {
                 alert('請輸入動作名稱');
             }
         }
-        
+
+        function deleteExercise(name) {
+            if (confirm('確定要刪除「' + name + '」嗎？')) {
+                delete exercises[name];
+                saveAndRender();
+            }
+        }
+
+        function saveAndRender() {
+            localStorage.setItem('fitnessData', JSON.stringify(exercises));
+            render();
+        }
+
         function exportData() {
             const blob = new Blob([JSON.stringify(exercises, null, 2)], {type: 'application/json'});
             const url = URL.createObjectURL(blob);
-            const a = document.createElement('a'); 
-            a.href = url; 
-            a.download = 'fitness-data.json'; 
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'fitness-data.json';
             a.click();
             URL.revokeObjectURL(url);
         }
-        
-        function importData() { 
-            document.getElementById('importFileInput').click(); 
+
+        function importData() {
+            document.getElementById('importFileInput').click();
         }
-        
+
         function handleImportFile(e) {
             const file = e.target.files[0];
             if (!file) return;
             const reader = new FileReader();
-            reader.onload = (event) => { 
+            reader.onload = (event) => {
                 try {
-                    exercises = JSON.parse(event.target.result); 
-                    localStorage.setItem('fitnessData', JSON.stringify(exercises)); 
-                    render();
+                    exercises = JSON.parse(event.target.result);
+                    saveAndRender();
                     alert('資料匯入成功');
                 } catch(err) {
                     alert('檔案格式錯誤');
@@ -138,9 +148,8 @@
             };
             reader.readAsText(file);
         }
-        
+
         render();
-        console.log('Page loaded, buttons should work');
     </script>
 </body>
 </html>
